@@ -26,7 +26,7 @@
 # only a label) so Renovate can see which version this is and bump both
 # together (#728 / ADR-0088). It cannot move `alpine3.24` to the next Alpine
 # release on its own — that suffix is a different tag line, bumped by hand.
-FROM rust:1.98-alpine3.24@sha256:7cc1c22d77d9432f7fe012a70e6d3e555af54c2a6832700ed7d553f1769ae89f AS build
+FROM rust:1.100-alpine3.24@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
 
 RUN apk add --no-cache musl-dev
 
