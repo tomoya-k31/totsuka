@@ -12,7 +12,7 @@ owner: tomoya-k31
 
 **AI ツール（tool）** は herdr pane の中で起動するエージェント CLI そのもの
 （Claude Code / OpenAI Codex CLI / OpenCode）。**agent プラグイン**（pane
-runner: herdr / orca、`[[workflows]].agent`）とは直交する 2 軸であり、
+runner: herdr / orca / rex、`[[workflows]].agent`）とは直交する 2 軸であり、
 [ADR-0014](/decisions/adr-0014-tool-abstraction.md) でこの分離が決定された
 （旧 `default_agent` はこの 2 軸を混同していた名残で削除済み）。
 
