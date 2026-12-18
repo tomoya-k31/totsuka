@@ -45,7 +45,7 @@ As a basic principle it adopts the **1 task = 1 repo = 1 worktree** normalizatio
 ### 3.1 In Scope (v1)
 
 - Task-source plugins: GitHub Issues / Projects and Notion (2 kinds)
-- Agent IDE plugins: herdr and orca (2 kinds)
+- Agent IDE plugins: herdr, orca and Rex (3 kinds)
 - Notifier plugin (official macOS notification plugin bundled)
 - git worktree lifecycle management (creation, branch naming, cleanup)
 - Automatic repository selection (rule-based + LLM fallback via an AI gateway)

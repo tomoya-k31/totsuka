@@ -1,6 +1,6 @@
 > 🌐 **English** · [日本語](config-reference.ja.md)
 
-<!-- generated-from: ai-docs/development/config-reference.md sha256:d0eac59695578c57aad18783fd863a4cf1ef35a8c3ba04a68c316e17e100e309 -->
+<!-- generated-from: ai-docs/development/config-reference.md sha256:bbcc428bd5feaa4c15542f9b87c07b65aa973bba96ad87224d228cc3e1cbe056 -->
 
 # Configuration reference
 
@@ -653,7 +653,7 @@ Those two **replace the kind's default wholesale**. Writing `plan_args = ["--eff
 
 ### Passing environment variables (`env_file`)
 
-The agent process is started by the herdr / orca server, not by totsuka, so running `op run -- totsuka run` does not pass totsuka's own environment on to agents. Put the variables an agent needs (API keys, `GIT_CONFIG_*` for commit signing, …) in an `env_file`. It can point at the same file you already hand to `op run --env-file=… -- claude`:
+The agent process is started by the herdr / orca / Rex server, not by totsuka, so running `op run -- totsuka run` does not pass totsuka's own environment on to agents. Put the variables an agent needs (API keys, `GIT_CONFIG_*` for commit signing, …) in an `env_file`. It can point at the same file you already hand to `op run --env-file=… -- claude`:
 
 ```toml
 [tools.claude-opus]
@@ -667,7 +667,7 @@ env_file = "~/.claude/.env.tpl"
 - **Values** are resolved like every other secret reference: `op://` / `keychain:` / `cmd:` / `bw:` come from their store, and anything else is a literal in which `${VAR}` is expanded (an unset variable is an error). The character sequence `${` itself therefore cannot appear in a value (a lone `$` or `$VAR` is kept as written)
 - **Differences from `op run`**: `op run` only treats `op://` as a reference. totsuka also resolves values starting with `keychain:` / `cmd:` / `bw:` and expands `${VAR}` in literals. If both read the same file, do not write literal values that start with those prefixes
 - **When**: resolved once, when `totsuka run` starts and before any plugin is launched, for **every** `[tools]` entry that has an `env_file` (including tools no workflow uses; a shared file is read once). The 1Password approval is the same single one at startup as for other `op://` references — nothing is resolved when an agent launches. If any value fails to resolve, `totsuka run` does not start. The values are kept for the life of the run and never re-read: **restart `totsuka run` after changing the file or the stored values**. `--dry-run` resolves nothing
-- **Delivery**: the values are added to the launch environment of every agent that tool starts. herdr receives them as an API parameter and orca through a named pipe, so they never appear on the terminal screen
+- **Delivery**: the values are added to the launch environment of every agent that tool starts. herdr receives them as an API parameter, orca and Rex through a named pipe, so they never appear on the terminal screen
 - **`totsuka doctor`** stays non-interactive and **resolves nothing**. Its `tool-env-file` check covers only that the file exists, its syntax, the shape of references, and `TOTSUKA_` names
 - File permissions are not checked (the file normally holds references, not secrets)
 - **Not covered**: resolved values stay in the memory of the `totsuka run` process. Anything that calls 1Password outside the agent launch — commit signing through the 1Password SSH agent, `op` in an rc file the orca terminal reads — is not affected by this setting
@@ -1407,9 +1407,33 @@ Every `[orca]` key (unknown keys are an error, nested tables included):
 - **Register each repository with orca first** (`orca repo add --path <repository>`). Otherwise dispatch fails and says so.
 - **Removed keys are refused by name.** `agent`, `setup`, `repo_selector`, `plan_prompt_prefix` and `poll_interval_ms` fail at startup with a message naming what replaced them (`[tools]` / `default_tool` and so on).
 
+## `[rex]`
+
+Runs each task's agent in a Rex session of its own, named `{repo}: {title}`.
+
+```toml
+[plugins.rex]
+enabled = true
+kind = "agent_ide"
+
+[rex]                       # every key is optional
+# rex_bin = "rex"
+# request_timeout_secs = 30
+```
+
+Every `[rex]` key (unknown keys are an error):
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `rex_bin` | string | `"rex"` | The `rex` CLI (a name on `PATH` or an absolute path). Rex puts `rex` on `PATH` only inside its own terminals, so when the default `rex` is not found, the copy inside the Mac app is used: `/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex` |
+| `request_timeout_secs` | int | `30` | The longest one `rex` call may run before it is stopped. `rex wait --for <n>s` is stopped at the **larger** of n + 10 seconds and this value |
+
+- **Keep Rex running** (open the Rex app). Nothing needs registering.
+- For a click on a notification or a task row to switch the Rex app to the task's session, turn on **Remote Control** in Rex's settings. Without it, the task's terminal is still brought forward in its session and the Rex app to the front.
+
 ## `[macos]`
 
-Notification settings. **The menu bar app reads the same `[macos]`**: it passes `run`'s notifications through `filter` before showing them, and a click on a notification or a task row brings the `activate_bundle_id` app to the front for a herdr workflow (for a workflow whose `agent` is orca it brings Orca forward instead and ignores this key).
+Notification settings. **The menu bar app reads the same `[macos]`**: it passes `run`'s notifications through `filter` before showing them, and a click on a notification or a task row brings the `activate_bundle_id` app to the front for a herdr workflow (for a workflow whose `agent` is orca or rex it brings Orca or Rex forward instead and ignores this key).
 
 **`[macos]` needs a `[plugins.macos]` entry** (without one, `config validate` fails with "unknown top-level table"). If only the app should notify, declare the plugin disabled:
 
@@ -1436,7 +1460,7 @@ Every `[macos]` key (unknown keys are an error, nested tables included). **Only 
 | `backend` | `"osascript"` or `"terminal_notifier"` | `"osascript"` | How notifications are shown. `osascript` always works, but a click does not open the pane. `terminal_notifier` runs `click_command` and brings `activate_bundle_id` to the front on a click (and falls back to `osascript` per notification when `terminal-notifier` is missing) |
 | `osascript_bin` | string | `"osascript"` | The `osascript` executable |
 | `terminal_notifier_bin` | string | `"terminal-notifier"` | The `terminal-notifier` executable |
-| `activate_bundle_id` | string? | none | The bundle id of the app a click brings to the front, e.g. `org.alacritty`. Unset, the notifier plugin brings nothing forward; the app brings Orca forward for orca workflows regardless of this key |
+| `activate_bundle_id` | string? | none | The bundle id of the app a click brings to the front, e.g. `org.alacritty`. Unset, the notifier plugin brings nothing forward; the app brings Orca or Rex forward for orca or rex workflows regardless of this key |
 | `click_command` | string | `"totsuka focus {task_id}"` | The shell command a click runs. `{task_id}` is inserted shell-quoted. An empty string turns it off |
 | `[filter.events]` | table | all on | Per-event on/off for every workflow |
 | `[filter.workflows.<name>]` | table | none | Per-event on/off for one workflow; wins over `[filter.events]` |

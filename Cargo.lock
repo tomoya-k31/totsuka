@@ -35,6 +35,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "agent-ide-rex"
+version = "0.11.3"
+dependencies = [
+ "plugin-conformance",
+ "plugin-protocol",
+ "plugin-sdk",
+ "schemars",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"

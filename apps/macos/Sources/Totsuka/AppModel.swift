@@ -529,7 +529,8 @@ final class AppModel: ObservableObject {
     }
 
     /// herdr: its socket accepts a connection. orca: `orca status --json`
-    /// says its runtime is reachable.
+    /// says its runtime is reachable. Rex: its server answers `server.version`
+    /// (without being started by the asking).
     private func checkAgentIDEs() async {
         // One at a time, as `refreshMenu`: the CLI calls have no timeout.
         guard !checkingIDEs, let cli else { return }
@@ -546,6 +547,19 @@ final class AppModel: ObservableObject {
             case "herdr":
                 let path = herdrSocketPath(config: config, environment: cli.environment)
                 checked.append((name, await Task.detached { unixSocketAccepts(path) }.value))
+            case "rex":
+                let bin = config["rex"]?["rex_bin"]?.string ?? "rex"
+                let rex =
+                    locateExecutable(
+                        named: bin, override: bin.contains("/") ? bin : nil, environment: cli.environment)
+                    ?? (bin == "rex" ? locateExecutable(named: "rex", override: macAppRex, environment: [:]) : nil)
+                var up = false
+                if let rex, let status = try? await TotsukaCLI(binary: rex, environment: cli.environment)
+                    .run(["--autostart=false", "api", "call", "server.version", "{}"], timeout: 10)
+                {
+                    up = status.status == 0
+                }
+                checked.append((name, up))
             default:
                 let bin = config["orca"]?["orca_bin"]?.string ?? "orca"
                 let orca = locateExecutable(

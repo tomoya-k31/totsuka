@@ -144,6 +144,11 @@
 # enabled = true
 # kind = "agent_ide"
 
+# totsuka:section plugin=rex
+# [plugins.rex]
+# enabled = true
+# kind = "agent_ide"
+
 # totsuka:section plugin=macos
 # [plugins.macos]
 # enabled = true
@@ -531,6 +536,20 @@
 
 # [orca.identity]
 # enabled = true                            # name the worktree "{repo}: {title}" in orca's sidebar
+
+# totsuka:section plugin=rex label=Rex — runs agents in Rex sessions
+# ============================================================================
+# [rex] — agent-ide-rex
+# ============================================================================
+
+# Each task gets a Rex session of its own, named "{repo}: {title}", whose
+# terminal runs the agent in totsuka's worktree, launched from [tools] like
+# herdr's. The Rex app (or `rex server`) must be running.
+
+# [rex]
+# rex_bin = "rex"                           # the rex executable. `rex` is not on PATH outside Rex's own
+#                                           #   terminals; the default falls back to the Mac app's copy
+# request_timeout_secs = 30                 # per `rex` call; `rex wait` gets its own timeout on top
 
 # totsuka:section plugin=macos label=macOS notifications
 # ============================================================================

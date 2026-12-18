@@ -311,7 +311,7 @@ initial_prompt = "/grill-me スキルを使用して、詳細設計を行って�
 | 値 | 役割 | 現在の実装 |
 |---|---|---|
 | `task_source` | タスクの入口。指示を検知して Orchestrator へ push する | `github` / `notion` / `slack` |
-| `agent_ide` | 実際にコードを書く AI エージェントを駆動する | `herdr` / `orca` |
+| `agent_ide` | 実際にコードを書く AI エージェントを駆動する | `herdr` / `orca` / `rex` |
 | `notifier` | 人間への通知（検収待ち・失敗・エスカレーション） | `notifier-macos` |
 
 **注意**: `enabled` は省略すると `false`。`[plugins.x]` を書いて `kind` だけ設定した状態は「文法的には妥当だが動作しない」。

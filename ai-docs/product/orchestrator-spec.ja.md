@@ -46,7 +46,7 @@ Notion タスクや GitHub Projects に紐づく Issue などのタスク管理�
 ### 3.1 In Scope(v1)
 
 - タスクソースプラグイン: GitHub Issues / Projects、Notion の2種
-- Agent IDE プラグイン: herdr、orca の2種
+- Agent IDE プラグイン: herdr、orca、Rex の3種
 - Notifier プラグイン(macOS 通知の公式プラグインを同梱)
 - git worktree のライフサイクル管理(作成・ブランチ命名・掃除)
 - リポジトリ自動選択(ルールベース + LLM フォールバック、AI Gateway 経由)

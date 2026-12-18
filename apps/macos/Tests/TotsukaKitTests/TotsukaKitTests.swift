@@ -294,13 +294,13 @@ import Testing
 
 @Suite struct AgentIDETests {
     let config = JSONValue.parse(#"""
-        {"plugins":{"herdr":{"enabled":true},"orca":{"enabled":false},"github":{"enabled":true}},
-         "workflows":[{"name":"impl","agent":"herdr"},{"name":"o","agent":"orca"}],
+        {"plugins":{"herdr":{"enabled":true},"orca":{"enabled":false},"rex":{"enabled":true},"github":{"enabled":true}},
+         "workflows":[{"name":"impl","agent":"herdr"},{"name":"o","agent":"orca"},{"name":"r","agent":"rex"}],
          "macos":{"activate_bundle_id":"org.alacritty"}}
         """#)!
 
     @Test func onlyEnabledIDEsAreChecked() {
-        #expect(enabledAgentIDEs(in: config) == ["herdr"])
+        #expect(enabledAgentIDEs(in: config) == ["herdr", "rex"])
     }
 
     @Test func herdrSocketFollowsThePluginsPrecedence() {
@@ -331,6 +331,7 @@ import Testing
 
     @Test func focusBringsTheWorkflowsIDEForward() {
         #expect(focusApp(workflow: "o", config: config) == .named("Orca"))
+        #expect(focusApp(workflow: "r", config: config) == .named("Rex"))
         #expect(focusApp(workflow: "impl", config: config) == .bundleID("org.alacritty"))
         #expect(focusApp(workflow: nil, config: config) == .bundleID("org.alacritty"))
         #expect(focusApp(workflow: "impl", config: .object([:])) == nil)

@@ -26,7 +26,7 @@ Only when `routine list` says no routine plugin is enabled. Each step ends with 
 1. `totsuka plugin install --bundled routine --yes`, then `totsuka config set /plugins/routine '{"kind":"task_source","enabled":true}'`.
 2. `totsuka config set /routine '{}'`. Add `{"catchup_window": "6h"}` only if the user wants a different catch-up window (`"0"` = only on time; also `90m`, `7d`).
 3. `totsuka config set /projects/- '{"name":"routines","source":"routine"}'`.
-4. The workflow. Ask which agent IDE runs it — `totsuka plugin list` shows the installed `agent_ide` plugins (herdr or orca). Use the `unattended` profile, made for this: no permission prompts, no approval at the end, nothing posted back. The other profiles stop an unattended run (`design` / `implement` wait for a human to approve in the pane; `answer` / `triage` post back to the source, which this source cannot do), and so does a workflow with no profile (no permission settings, so Claude waits at a permission prompt). Write:
+4. The workflow. Ask which agent IDE runs it — `totsuka plugin list` shows the installed `agent_ide` plugins (herdr, orca or rex). Use the `unattended` profile, made for this: no permission prompts, no approval at the end, nothing posted back. The other profiles stop an unattended run (`design` / `implement` wait for a human to approve in the pane; `answer` / `triage` post back to the source, which this source cannot do), and so does a workflow with no profile (no permission settings, so Claude waits at a permission prompt). Write:
 
    ```bash
    totsuka config set /workflows/- '{"name":"routine","projects":["routines"],"trigger":{},"agent":"<agent>","profile":"unattended"}'

@@ -1,0 +1,39 @@
+[package]
+name = "agent-ide-rex"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "totsuka agent_ide plugin for Rex (stdio JSON-RPC ↔ rex CLI adapter)."
+# Internal binary crate — depends on plugin-protocol by path, so it must be
+# non-publishable for cargo-deny to permit the path dependency.
+publish = false
+
+[lints]
+workspace = true
+
+# The bin name must equal `plugin.toml`'s `name` — see the note in
+# plugins/task-source-github/Cargo.toml. Enforced by `scripts/arch-lint.sh`.
+# Caveat: this plugin spawns the external `rex` CLI by PATH lookup
+# (`rex_bin`, default `rex`), and `target/{profile}/rex` now has the same
+# name. Adding the target dir to PATH would make it invoke itself — override
+# `rex_bin` with an absolute path if you ever do that.
+[[bin]]
+name = "rex"
+path = "src/main.rs"
+
+[dependencies]
+plugin-protocol.workspace = true
+plugin-sdk.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+semver = { workspace = true, features = ["serde"] }
+tokio = { workspace = true, features = ["io-std"] }
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+plugin-conformance.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
