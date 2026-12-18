@@ -71,6 +71,12 @@ pub enum OrcaError {
     SessionUnresumable(String),
 }
 
+impl From<plugin_sdk::env_handoff::HandoffError> for OrcaError {
+    fn from(e: plugin_sdk::env_handoff::HandoffError) -> Self {
+        OrcaError::EnvHandoff(e.0)
+    }
+}
+
 impl OrcaError {
     /// orca's error code, when orca answered with one.
     fn code(&self) -> Option<&str> {

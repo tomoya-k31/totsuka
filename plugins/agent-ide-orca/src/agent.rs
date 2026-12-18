@@ -22,7 +22,7 @@
 //! - **The launch is `tool_launch`, verbatim** (#196): typed into the
 //!   terminal's shell as `exec … program args…` (see [`crate::launch`]), with
 //!   the env handed over through a FIFO rather than typed (#744, see
-//!   [`crate::handoff`]).
+//!   [`plugin_sdk::env_handoff`]).
 //!   With the Orchestrator's hook settings and env on it, Claude Code reports
 //!   completion through its hooks, exactly as under herdr — which is why this
 //!   plugin can declare `hook_completion`.
@@ -51,9 +51,9 @@ use tokio::sync::mpsc;
 use crate::cli::OrcaCli;
 use crate::config::OrcaConfig;
 use crate::error::OrcaError;
-use crate::handoff::EnvHandoff;
 use crate::launch::launch_command;
 use crate::state::map_orca_state;
+use plugin_sdk::env_handoff::EnvHandoff;
 
 /// The marker that says an orca worktree — and so every terminal in it —
 /// belongs to totsuka, followed by the task's `source_task_id`. Set as the
@@ -208,7 +208,7 @@ impl<C: OrcaCli> OrcaAgent<C> {
             && let Err(e) = delivery.finish().await
         {
             self.abandon(&handle).await;
-            return Err(e);
+            return Err(e.into());
         }
         self.mark_owned(&params).await;
         self.apply_layout(&handle).await;

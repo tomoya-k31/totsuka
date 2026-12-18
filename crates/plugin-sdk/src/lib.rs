@@ -47,6 +47,7 @@ pub mod assignee;
 pub mod config_schema;
 pub mod degraded;
 pub mod dispatch;
+pub mod env_handoff;
 pub mod lookup;
 pub mod poll;
 pub mod prompt;

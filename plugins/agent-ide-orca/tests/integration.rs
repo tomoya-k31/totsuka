@@ -71,7 +71,7 @@ impl FakeCli {
     }
 
     /// Stand in for the terminal's shell: a real orca types `--command` into
-    /// a shell, which reads the env FIFO named after `sh`. Read it on a
+    /// a shell, which reads the env FIFO named after `'sh'`. Read it on a
     /// thread, as that shell would, so the plugin's writer can finish.
     fn read_env_fifo(&self, args: &[String]) {
         if self.no_reader.load(std::sync::atomic::Ordering::Relaxed) {
@@ -80,7 +80,7 @@ impl FakeCli {
         let Some(command) = flag_value(args, "--command") else {
             return;
         };
-        let Some((_, rest)) = command.split_once(" sh '") else {
+        let Some((_, rest)) = command.split_once("' 'sh' '") else {
             return;
         };
         let fifo = rest.split('\'').next().unwrap().to_string();
@@ -403,7 +403,7 @@ async fn dispatch_launches_tool_launch_in_the_tasks_worktree_and_submits_the_pro
     );
     assert_eq!(flag_value(create, "--title"), Some("totsuka T-1"));
     let command = flag_value(create, "--command").unwrap();
-    assert!(command.starts_with("exec sh -c "), "{command}");
+    assert!(command.starts_with("exec 'sh' '-c' "), "{command}");
     assert!(
         command.ends_with("'claude' '--settings' '/cfg/hooks settings.json'"),
         "{command}"

@@ -1,16 +1,17 @@
-//! Handing the launch env to the agent through a named pipe (FIFO) instead of
-//! typing it into the terminal (#744).
+//! Handing an agent's launch env over through a named pipe (FIFO), so that
+//! no value is typed into a terminal or saved with one (#744).
 //!
-//! orca's `terminal create --command` types its text into the operator's
-//! shell (see [`crate::launch`]), so an `env K=V …` prefix left every value —
-//! the hook token, the whole prompt context, any secret an `env_file` adds —
-//! on the screen and in the scrollback. Instead:
+//! An agent IDE plugin launches `tool_launch` in a terminal, and its env
+//! carries the hook token, the whole prompt context and any secret an
+//! `env_file` adds. orca types its launch command into the operator's shell,
+//! so an `env K=V …` prefix left every value on the screen and in the
+//! scrollback; Rex saves a terminal's `--env` with the terminal. Instead:
 //!
 //! 1. [`EnvHandoff::start`] makes a `0600` FIFO in this process's `0700`
 //!    directory under totsuka's runtime dir and starts writing the env to it as
 //!    `export K='v'` lines — the write completes once a reader opens it.
-//! 2. The terminal gets only a command that reads the FIFO, deletes it, and
-//!    `exec`s the agent ([`crate::launch::launch_command`]).
+//! 2. The terminal gets only [`reader_argv`] in front of the agent's argv: a
+//!    `sh` that reads the FIFO, deletes it, applies it, and `exec`s the agent.
 //!
 //! The values pass through the kernel's pipe buffer only — nothing is written
 //! to disk — and the FIFO is gone by the time the agent runs. A reader that
@@ -23,6 +24,19 @@
 //! get one — the thread would hang for good (it did, in the tests). It polls a
 //! non-blocking open against a real-time deadline and a cancel flag instead,
 //! so its thread always ends.
+//!
+//! # The reader
+//!
+//! ```text
+//! sh -c 'e=$(cat "$1") || exit 1; rm -f "$1"; eval "$e" || exit 1; shift; exec "$@"' \
+//!     sh '<fifo>' '<program>' '<args>'…
+//! ```
+//!
+//! `cat` + `eval` rather than `. "$1"`: macOS's `/bin/sh` is bash 3.2, whose
+//! `.` sizes the file with `stat` and so reads **nothing** from a FIFO —
+//! measured, the variables arrived empty. `|| exit 1` keeps a shell that runs
+//! after the writer gave up (FIFO already removed) from starting the agent
+//! with no env. The script holds no `'`, so it survives single quoting.
 
 use std::collections::BTreeMap;
 use std::io::{ErrorKind, Write};
@@ -32,21 +46,43 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use crate::error::OrcaError;
-use crate::launch::shell_quote;
+/// The script `sh -c` runs: read the env from `$1`, delete it, apply it, and
+/// replace itself with the program.
+pub const READ_ENV_SCRIPT: &str =
+    r#"e=$(cat "$1") || exit 1; rm -f "$1"; eval "$e" || exit 1; shift; exec "$@""#;
 
-/// The FIFO directory under totsuka's runtime dir.
-const DIR_NAME: &str = "orca-env";
+/// The argv that reads the env from `fifo` and then `exec`s whatever follows
+/// it: put it in front of the agent's own argv.
+pub fn reader_argv(fifo: &Path) -> Vec<String> {
+    vec![
+        "sh".into(),
+        "-c".into(),
+        READ_ENV_SCRIPT.into(),
+        "sh".into(),
+        fifo.to_string_lossy().into_owned(),
+    ]
+}
+
+/// Single-quote `word` for a POSIX-style shell (and fish).
+pub fn shell_quote(word: &str) -> String {
+    format!("'{}'", word.replace('\'', r"'\''"))
+}
+
+/// Why the env could not be handed over. The agent must not be started
+/// without it.
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub struct HandoffError(pub String);
 
 /// How often the writer looks for its reader (and for room in the pipe).
 const POLL: Duration = Duration::from_millis(20);
 
-/// Where the FIFOs live: `$XDG_RUNTIME_DIR/totsuka/orca-env`, or under the
+/// Where the FIFOs live: `$XDG_RUNTIME_DIR/totsuka/<dir_name>`, or under the
 /// state dir when `XDG_RUNTIME_DIR` is unset — the Orchestrator's own
 /// `runtime_dir` rule (`paths.rs`), next to the hook socket. Relative XDG
 /// values are ignored, as the XDG spec says. `None` when neither an absolute
 /// XDG base nor `HOME` is available.
-pub fn default_dir(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
+pub fn default_dir(env: impl Fn(&str) -> Option<String>, dir_name: &str) -> Option<PathBuf> {
     let absolute = |key: &str| {
         env(key)
             .filter(|v| !v.is_empty())
@@ -56,13 +92,13 @@ pub fn default_dir(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
     let base = absolute("XDG_RUNTIME_DIR")
         .or_else(|| absolute("XDG_STATE_HOME"))
         .or_else(|| absolute("HOME").map(|home| home.join(".local").join("state")))?;
-    Some(base.join("totsuka").join(DIR_NAME))
+    Some(base.join("totsuka").join(dir_name))
 }
 
 /// This process's FIFO directory: `<base>/<pid>`, both `0700`.
 ///
 /// **Per process, not shared.** `totsuka doctor` and `config validate` launch
-/// and initialize an orca plugin of their own while `totsuka run`'s may be
+/// and initialize a plugin of their own while `totsuka run`'s may be
 /// mid-dispatch, so a directory every plugin process sweeps would let a probe
 /// unlink the run's live FIFO (Copilot review, #745). Each process removes
 /// only its own directory, on open (a leftover under a reused pid) and on
@@ -93,13 +129,13 @@ impl EnvHandoff {
     /// Make a FIFO for `env` and start writing it on a thread: the lines go
     /// through once the shell opens the FIFO. Called *before* `terminal
     /// create`, since the shell's read blocks until a writer exists.
-    pub async fn start(&self, env: &BTreeMap<String, String>) -> Result<Delivery, OrcaError> {
+    pub async fn start(&self, env: &BTreeMap<String, String>) -> Result<Delivery, HandoffError> {
         let mut content = String::new();
         for (key, value) in env {
             // The key lands unquoted in `export KEY=…`: anything but a shell
             // identifier would be code, not a name.
             if !is_env_name(key) {
-                return Err(OrcaError::EnvHandoff(format!(
+                return Err(HandoffError(format!(
                     "`{key}` is not a valid environment variable name"
                 )));
             }
@@ -116,9 +152,9 @@ impl EnvHandoff {
             .arg(&path)
             .status()
             .await
-            .map_err(|e| OrcaError::EnvHandoff(format!("cannot run mkfifo: {e}")))?;
+            .map_err(|e| HandoffError(format!("cannot run mkfifo: {e}")))?;
         if !status.success() {
-            return Err(OrcaError::EnvHandoff(format!(
+            return Err(HandoffError(format!(
                 "mkfifo {} failed ({status})",
                 path.display()
             )));
@@ -207,20 +243,16 @@ impl Delivery {
     }
 
     /// Wait for the shell to take the env (bounded by the handoff's wait).
-    pub async fn finish(mut self) -> Result<(), OrcaError> {
+    pub async fn finish(mut self) -> Result<(), HandoffError> {
         match (&mut self.task).await {
             Ok(Ok(())) => Ok(()),
-            Ok(Err(e)) if e.kind() == ErrorKind::TimedOut => Err(OrcaError::EnvHandoff(
+            Ok(Err(e)) if e.kind() == ErrorKind::TimedOut => Err(HandoffError(
                 "the terminal did not read its launch env in time (the shell never ran the \
                  command — a failed terminal, an rc file that stopped, or a closed tab)"
                     .into(),
             )),
-            Ok(Err(e)) => Err(OrcaError::EnvHandoff(format!(
-                "writing the launch env failed: {e}"
-            ))),
-            Err(e) => Err(OrcaError::EnvHandoff(format!(
-                "the launch env writer died: {e}"
-            ))),
+            Ok(Err(e)) => Err(HandoffError(format!("writing the launch env failed: {e}"))),
+            Err(e) => Err(HandoffError(format!("the launch env writer died: {e}"))),
         }
     }
 }
@@ -235,15 +267,23 @@ impl Drop for Delivery {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::launch::launch_command;
+
+    /// `reader_argv` followed by `program args…`, run directly (no shell
+    /// parses it, as under Rex's `rex run`).
+    fn launch(fifo: &Path, program: &str, args: &[&str]) -> tokio::process::Command {
+        let mut argv = reader_argv(fifo);
+        argv.push(program.into());
+        argv.extend(args.iter().map(|a| a.to_string()));
+        let mut command = tokio::process::Command::new(&argv[0]);
+        command.args(&argv[1..]);
+        command
+    }
 
     const WAIT: Duration = Duration::from_secs(10);
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "totsuka-orca-handoff-{}-{name}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("totsuka-sdk-handoff-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }
@@ -259,18 +299,24 @@ mod tests {
             }
         };
         assert_eq!(
-            default_dir(env(&[("XDG_RUNTIME_DIR", "/run/u"), ("HOME", "/h")])),
+            default_dir(
+                env(&[("XDG_RUNTIME_DIR", "/run/u"), ("HOME", "/h")]),
+                "orca-env"
+            ),
             Some(PathBuf::from("/run/u/totsuka/orca-env"))
         );
         assert_eq!(
-            default_dir(env(&[("XDG_RUNTIME_DIR", "rel"), ("HOME", "/h")])),
+            default_dir(
+                env(&[("XDG_RUNTIME_DIR", "rel"), ("HOME", "/h")]),
+                "orca-env"
+            ),
             Some(PathBuf::from("/h/.local/state/totsuka/orca-env"))
         );
         assert_eq!(
-            default_dir(env(&[("XDG_STATE_HOME", "/s"), ("HOME", "/h")])),
+            default_dir(env(&[("XDG_STATE_HOME", "/s"), ("HOME", "/h")]), "orca-env"),
             Some(PathBuf::from("/s/totsuka/orca-env"))
         );
-        assert_eq!(default_dir(env(&[])), None);
+        assert_eq!(default_dir(env(&[]), "orca-env"), None);
     }
 
     #[test]
@@ -325,10 +371,10 @@ mod tests {
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
     }
 
-    /// The whole path, minus orca: the command orca would type, run by a
-    /// real `/bin/sh`, reading a real FIFO.
+    /// The whole path, minus the terminal: the reader run by a real
+    /// `/bin/sh`, reading a real FIFO.
     #[tokio::test(flavor = "multi_thread")]
-    async fn the_launch_command_receives_the_env_through_the_fifo_and_removes_it() {
+    async fn the_reader_receives_the_env_through_the_fifo_and_removes_it() {
         let dir = scratch("roundtrip");
         let handoff = EnvHandoff::open(dir.clone(), WAIT).unwrap();
         let env = BTreeMap::from([
@@ -340,19 +386,18 @@ mod tests {
         let path = delivery.path().to_path_buf();
         let mode = std::fs::metadata(&path).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o600);
-        let command = launch_command(
-            "sh",
-            &[
-                "-c".to_string(),
-                r#"printf '%s|%s|%s' "$PLAIN" "$QUOTED" "$MULTI""#.to_string(),
-            ],
-            Some(&path),
+        let argv = reader_argv(&path);
+        assert!(
+            !argv.iter().any(|a| a.contains("x y")),
+            "no value in the argv: {argv:?}"
         );
-        assert!(!command.contains("x y"), "no value is typed: {command}");
 
-        let shell = tokio::process::Command::new("/bin/sh")
-            .args(["-c", &command])
-            .output();
+        let shell = launch(
+            &path,
+            "sh",
+            &["-c", r#"printf '%s|%s|%s' "$PLAIN" "$QUOTED" "$MULTI""#],
+        )
+        .output();
         let (out, delivered) = tokio::join!(shell, delivery.finish());
         delivered.unwrap();
         let out = out.unwrap();
@@ -382,17 +427,41 @@ mod tests {
     /// with no env.
     #[tokio::test]
     async fn a_missing_fifo_stops_the_launch() {
-        let command = launch_command(
-            "echo",
-            &["launched".to_string()],
-            Some(Path::new("/nonexistent/fifo")),
-        );
-        let out = tokio::process::Command::new("/bin/sh")
-            .args(["-c", &command])
+        let out = launch(Path::new("/nonexistent/fifo"), "echo", &["launched"])
             .output()
             .await
             .unwrap();
         assert!(!out.status.success());
         assert!(!String::from_utf8_lossy(&out.stdout).contains("launched"));
+    }
+
+    #[test]
+    fn the_script_survives_single_quoting() {
+        assert!(!READ_ENV_SCRIPT.contains('\''));
+        assert_eq!(shell_quote("it's"), r"'it'\''s'");
+    }
+
+    /// The quoting is only worth anything if a real shell reads it back
+    /// unchanged — including the characters a shell would otherwise act on.
+    #[test]
+    fn sh_reads_the_quoted_words_back_verbatim() {
+        let tricky = ["it's", "$HOME", "a b", "`x`", "\\n", "\n", "!", "*"];
+        let script = format!(
+            "printf '%s\\0' {}",
+            tricky
+                .iter()
+                .map(|w| shell_quote(w))
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+        let out = std::process::Command::new("sh")
+            .args(["-c", &script])
+            .output()
+            .expect("sh runs");
+        let words: Vec<&str> = std::str::from_utf8(&out.stdout)
+            .unwrap()
+            .split_terminator('\0')
+            .collect();
+        assert_eq!(words, tricky);
     }
 }

@@ -1,0 +1,1 @@
+* **Update**: 起動時の env を FIFO で渡す仕組み（[ADR-0089](/decisions/adr-0089-orca-env-fifo.md)）を orca プラグインの `handoff` から plugin-sdk の [`env_handoff`](/components/plugin-sdk.md) へ移した。Rex の agent_ide プラグインも同じものを要るため（Rex は `--env` を端末と一緒に保存する）。orca の挙動は変わらない（打ち込む文字列の `sh` / `-c` も引用符で囲むようになっただけ）
