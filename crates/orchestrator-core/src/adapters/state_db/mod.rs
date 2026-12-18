@@ -56,8 +56,8 @@ pub const NOTE_KEY: &str = "note";
 
 // `tasks.id` is stored as the bare rowid; the newtype is Rust-side only.
 impl rusqlite::ToSql for TaskId {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
-        self.0.to_sql()
+    fn to_sql(&self, a: rusqlite::types::Assign) -> rusqlite::Result<()> {
+        self.0.to_sql(a)
     }
 }
 
@@ -68,8 +68,8 @@ impl rusqlite::types::FromSql for TaskId {
 }
 
 impl rusqlite::ToSql for SourceTaskId {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
-        self.0.to_sql()
+    fn to_sql(&self, a: rusqlite::types::Assign) -> rusqlite::Result<()> {
+        self.0.to_sql(a)
     }
 }
 
