@@ -24,13 +24,22 @@ use serde_json::Value;
 /// load-bearing, but a preamble-then-task prompt is what agents have been
 /// reading all along and reordering it would change every dispatch's input
 /// for no reason.
+///
+/// Every control character but newline and tab is removed: the prompt is
+/// typed into a terminal and carries task text from outside (an issue body),
+/// where an `ESC [201~` would end a bracketed paste early and type the rest as
+/// keystrokes — Claude Code's `!` line runs a shell command.
 pub fn compose_prompt(params: &TaskDispatchParams) -> String {
     let task_text = params.task.body.as_ref().unwrap_or(&params.task.title);
-    match &params.extra_context {
+    let prompt = match &params.extra_context {
         Some(Value::String(s)) => format!("{s}\n\n---\n{task_text}"),
         Some(other) => format!("{other}\n\n---\n{task_text}"),
         None => task_text.clone(),
-    }
+    };
+    prompt
+        .chars()
+        .filter(|c| !c.is_control() || matches!(c, '\n' | '\t'))
+        .collect()
 }
 
 #[cfg(test)]
@@ -65,6 +74,12 @@ mod tests {
             tool_launch: None,
             repo_name: None,
         }
+    }
+
+    #[test]
+    fn a_composed_prompt_cannot_end_a_paste() {
+        let params = dispatch_params("t", Some("a\n\tb\u{1b}[201~\r!rm -rf ~\u{9b}x"));
+        assert_eq!(compose_prompt(&params), "a\n\tb[201~!rm -rf ~x");
     }
 
     #[test]
