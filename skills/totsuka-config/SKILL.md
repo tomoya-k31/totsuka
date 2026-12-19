@@ -34,7 +34,7 @@ Every branch below writes the file the same way.
 - **Key names come from the schema only.** `set` and `validate --offline` accept a misspelt key inside a plugin's table (`[github]`, `[slack]`, …): only the plugin checks its own keys, and that happens at the app's Start.
 - **Every key marked `x-secret` gets `secret:<its dotted key path>`**: `[github].token` → `"secret:github.token"`, `[slack].user_token` → `"secret:slack.user_token"`, `[slack.llm].api_key` → `"secret:slack.llm.api_key"`. Never ask for or write a secret's value: the totsuka menu bar app asks for each `secret:` value at Start and keeps it in the Keychain. Use `secret:` for every secret in the file. A file that mixes `secret:` with `op://`, `cmd:`, `bw:` or `keychain:` cannot start, because the app's `run --secrets-stdin` refuses every other store.
 - **Leave notifier plugins out.** The app posts notifications itself, so a new config has no `[plugins.macos]`. In an existing config, leave whatever is there.
-- **Check after each step.** Run `totsuka config validate --offline`: exit 0 ends with `configuration is valid`; exit 1 prints `error:` lines naming what to fix. Plain `totsuka config validate` additionally probes the plugins that use no secret (herdr / orca must be running), and prints a `note:` for each one it skips because it uses `secret:`. That note is expected.
+- **Check after each step.** Run `totsuka config validate --offline`: exit 0 ends with `configuration is valid`; exit 1 prints `error:` lines naming what to fix. Plain `totsuka config validate` additionally probes the plugins that use no secret (herdr / orca / Rex must be running), and prints a `note:` for each one it skips because it uses `secret:`. That note is expected.
 
 ## 1. Preflight
 
@@ -57,8 +57,8 @@ Only when the request names none of these, summarise what the file has (plugins,
 ## 3. New config
 
 1. `totsuka config set /version 1` (this creates the file).
-2. Ask which task sources the user wants (github, notion, slack, discord, routine for scheduled prompts; one or more) and which agent IDE (herdr or orca). Install each with `totsuka plugin install --bundled <name> --yes`, then register it: `set /plugins/<name> '{"kind":"task_source","enabled":true}'` (`"agent_ide"` for herdr / orca). Done when `totsuka plugin list` shows each one installed.
-3. The agent IDE's own table needs no keys; add one only if the user asks (layout and so on, from the schema). Remind them that herdr 0.7.5+ or the Orca app must be running when totsuka starts.
+2. Ask which task sources the user wants (github, notion, slack, discord, routine for scheduled prompts; one or more) and which agent IDE (herdr, orca or rex). Install each with `totsuka plugin install --bundled <name> --yes`, then register it: `set /plugins/<name> '{"kind":"task_source","enabled":true}'` (`"agent_ide"` for herdr / orca / rex). Done when `totsuka plugin list` shows each one installed.
+3. The agent IDE's own table needs no keys; add one only if the user asks (layout and so on, from the schema). Remind them that herdr 0.7.5+, the Orca app or the Rex app must be running when totsuka starts.
 4. For each task source in turn, follow its file: [github.md](references/github.md), [notion.md](references/notion.md), [slack.md](references/slack.md), [discord.md](references/discord.md) or [routine.md](references/routine.md). Each runs the human prerequisites, then `[<source>]`, `[[projects]]`, the repositories, and the workflows, with `validate --offline` after each. For the workflows, also read [workflows.md](references/workflows.md).
 5. With Slack answering mentions, or two or more repositories, add `[llm]`: each mention is first checked for whether it needs a reply, and the LLM also picks the repository (see slack.md).
 6. Only if the user wants an AI tool other than Claude: `[tools.<name>]` and `default_tool` from the schema.

@@ -11,7 +11,7 @@ owner: tomoya-k31
 
 # 責務
 
-サードパーティが task_source / agent_ide プラグインを実装する際の共通機構（[ADR-0008](/decisions/adr-0008-task-submit-push-ingestion.md)）。**公式の task_source 4 本（github / notion / slack / discord）と agent_ide 2 本（herdr / orca）はすべてこのハンドラの上で動いている**（#759）—— 外部に薦める道を自分たちも通ることで、抽象が実際の要件で検証される。作者はソース固有ロジック（イベント受信 / API フェッチ / Task 変換）や IDE 固有ロジック（ペイン操作・状態の写像）だけを書けばよい。**範囲外**: HTTP クライアント・LLM ヘルパー・config スキーマ（ソース固有のまま）。
+サードパーティが task_source / agent_ide プラグインを実装する際の共通機構（[ADR-0008](/decisions/adr-0008-task-submit-push-ingestion.md)）。**公式の task_source 4 本（github / notion / slack / discord）と agent_ide 3 本（herdr / orca / rex）はすべてこのハンドラの上で動いている**（#759）—— 外部に薦める道を自分たちも通ることで、抽象が実際の要件で検証される。作者はソース固有ロジック（イベント受信 / API フェッチ / Task 変換）や IDE 固有ロジック（ペイン操作・状態の写像）だけを書けばよい。**範囲外**: HTTP クライアント・LLM ヘルパー・config スキーマ（ソース固有のまま）。
 
 # モジュール構成
 

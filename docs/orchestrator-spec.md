@@ -1,12 +1,12 @@
 > 🌐 **English** · [日本語](orchestrator-spec.ja.md)
 
-<!-- generated-from: ai-docs/product/orchestrator-spec.md sha256:7bb9a6a8566da43ec74dc93189f624f949edd94ba59e37135b0b412a48024b91 -->
+<!-- generated-from: ai-docs/product/orchestrator-spec.md sha256:4fbd5f9c47aba6a49e3c30e1598bc3b370eece1c0a183c258b792355be8c9c3d -->
 
 # What totsuka is
 
 totsuka is a command-line orchestrator that connects your task tracker to AI coding agents running against your local repositories.
 
-It reads tasks from sources like GitHub Issues and Projects or Notion, decides which repository each one belongs to, creates a git worktree for it, and hands the work to an agent such as herdr or orca. Detailed design and implementation are the agent's job; totsuka handles everything around them.
+It reads tasks from sources like GitHub Issues and Projects or Notion, decides which repository each one belongs to, creates a git worktree for it, and hands the work to an agent such as herdr, orca or Rex. Detailed design and implementation are the agent's job; totsuka handles everything around them.
 
 It is a local, single-machine tool. There is no server and no event bus. You run it from a terminal — or let the macOS menu bar app start it for you — and it exits when you stop it.
 
@@ -165,7 +165,7 @@ Read-only commands like `status` start in under a second.
 ## What it assumes
 
 - Your repositories are already cloned locally and registered by path in the configuration
-- Your agent IDE — herdr, orca, or another — is installed separately
+- Your agent IDE — herdr, orca, Rex, or another — is installed separately
 
 ---
 

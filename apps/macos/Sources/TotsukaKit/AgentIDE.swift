@@ -1,9 +1,9 @@
 import Foundation
 
-/// The agent IDEs `[plugins]` enables that the menu checks: herdr and orca.
-/// Plugin instance names are their binary names, so the name is the type.
+/// The agent IDEs `[plugins]` enables that the menu checks: herdr, orca and
+/// Rex. Plugin instance names are their binary names, so the name is the type.
 public func enabledAgentIDEs(in config: JSONValue) -> [String] {
-    ["herdr", "orca"].filter { config["plugins"]?[$0]?["enabled"]?.bool == true }
+    ["herdr", "orca", "rex"].filter { config["plugins"]?[$0]?["enabled"]?.bool == true }
 }
 
 /// herdr's socket, resolved as agent-ide-herdr resolves it: `[herdr].socket_path`,
@@ -71,18 +71,24 @@ public func orcaRuntimeReachable(_ stdout: Data) -> Bool {
         .bool ?? false
 }
 
+/// Where the Mac app keeps the `rex` CLI. Rex puts `rex` on PATH only inside
+/// its own terminals, so a default `rex_bin` falls back here, as the plugin
+/// does.
+public let macAppRex = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+
 /// The GUI app that shows a task's pane, to bring forward on focus.
 public enum FocusApp: Equatable, Sendable {
     case bundleID(String)
     case named(String)
 }
 
-/// orca's own window for an orca workflow; otherwise the terminal herdr runs
-/// in, `[macos].activate_bundle_id` (the one click-to-focus already uses).
+/// orca's or Rex's own window for their workflows; otherwise the terminal
+/// herdr runs in, `[macos].activate_bundle_id` (the one click-to-focus already uses).
 /// An unknown workflow gets the terminal too.
 public func focusApp(workflow: String?, config: JSONValue) -> FocusApp? {
     let agent = config["workflows"]?.array?.first { $0["name"]?.string == workflow }?["agent"]?
         .string
     if agent == "orca" { return .named("Orca") }
+    if agent == "rex" { return .named("Rex") }
     return config["macos"]?["activate_bundle_id"]?.string.flatMap { $0.isEmpty ? nil : .bundleID($0) }
 }

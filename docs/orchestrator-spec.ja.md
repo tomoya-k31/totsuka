@@ -1,13 +1,13 @@
 > 🌐 [English](orchestrator-spec.md) · **日本語**
 > _英語版が正(canonical)です。差分がある場合は英語版を参照してください。_
 
-<!-- generated-from: ai-docs/product/orchestrator-spec.ja.md sha256:78c60920ead29b172d7986c2257ac2940259c91dc9171b103eec1194b3daaf04 -->
+<!-- generated-from: ai-docs/product/orchestrator-spec.ja.md sha256:db4563f28719da6e8db92715ae098ffbee77a3234ca188cef668fa8d8b5f3015 -->
 
 # totsuka とは
 
 totsuka は、タスク管理ツールと、ローカルのリポジトリで動く AI コーディングエージェントをつなぐコマンドラインのオーケストレータである。
 
-GitHub の Issue / Projects や Notion といったソースからタスクを読み、どのリポジトリのものかを判定し、そのための git worktree を作って、herdr や orca といったエージェントに作業を渡す。詳細設計と実装はエージェントの仕事で、totsuka はその周りを引き受ける。
+GitHub の Issue / Projects や Notion といったソースからタスクを読み、どのリポジトリのものかを判定し、そのための git worktree を作って、herdr・orca・Rex といったエージェントに作業を渡す。詳細設計と実装はエージェントの仕事で、totsuka はその周りを引き受ける。
 
 ローカルの 1 台で完結するツールである。サーバーもイベントバスも無く、端末から（または macOS のメニューバーアプリに任せて）起動し、止めれば終わる。
 
@@ -166,7 +166,7 @@ totsuka task export --since 4213 > today.ndjson   # 前回の続きだけ
 ## 前提
 
 - 対象のリポジトリはローカルにクローン済みで、設定にパスで登録されている
-- herdr や orca などのエージェント IDE は各自でインストール済みである
+- herdr・orca・Rex などのエージェント IDE は各自でインストール済みである
 
 ---
 

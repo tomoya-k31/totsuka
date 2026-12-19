@@ -1,0 +1,17 @@
+name = "rex"
+kind = "agent_ide"
+version = "0.1.0"
+# The orca plugin's floor and ceiling, for the orca plugin's reasons: every
+# plugin reads 0.6.0's `initialize` (`workflows`, #554), and nothing an agent
+# plugin reads has changed since.
+protocol_version = ">=0.6.0, <0.8"
+
+# The herdr / orca set: a Rex block is the pane, the agent is launched from
+# `tool_launch` with its hook settings, and the screen is readable. Must
+# mirror `capabilities_result` in src/server.rs.
+[capabilities]
+config_schema = true
+pane_control = true
+state_stream = true
+hook_completion = true
+diagnostics_snapshot = true

@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+* **Creation**: Rex を 3 本目の agent_ide として足した — [agent-ide-rex](/components/agent-ide-rex.md)、[ADR-0122](/decisions/adr-0122-rex-agent-ide.md)、[Rex CLI 制御サーフェス](/references/rex-cli-control.md)。タスクごとの Rex セッション、argv のまま起動、env は FIFO、`OSC7577_TOKEN` を外して Rex 自身の resume を止める、program status を合図にプロンプトを貼る。メニューバーアプリの稼働表示・前面化、`totsuka setup` の選択肢、config テンプレート、`totsuka-config` スキルにも足した
 * **Update**: 起動時の env を FIFO で渡す仕組み（[ADR-0089](/decisions/adr-0089-orca-env-fifo.md)）を orca プラグインの `handoff` から plugin-sdk の [`env_handoff`](/components/plugin-sdk.md) へ移した。Rex の agent_ide プラグインも同じものを要るため（Rex は `--env` を端末と一緒に保存する）。orca の挙動は変わらない（打ち込む文字列の `sh` / `-c` も引用符で囲むようになっただけ）
 
 ## 2026-11-21

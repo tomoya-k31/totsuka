@@ -4,7 +4,7 @@ A workflow says which tasks to pick up (`trigger`), what the agent may do (`prof
 
 Build one entry in this order, asking only what the user has not already said, then write it with one `set /workflows/- '{...}'`:
 
-1. `name`, `projects` (one or more project names, all from one source) and `agent` (`herdr` / `orca`).
+1. `name`, `projects` (one or more project names, all from one source) and `agent` (`herdr` / `orca` / `rex`).
 2. `profile`: [Profiles](#profiles).
 3. `trigger`: the source's file.
 4. `on_start` / `on_success` / `on_failure`: [Write-backs](#write-backs-on_) and the source's file.

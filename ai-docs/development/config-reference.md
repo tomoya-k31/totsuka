@@ -1,10 +1,10 @@
 ---
 type: Guide
 title: 設定リファレンス（config.toml）
-description: "config.toml の全キー・デフォルト値・意味の一覧。設定ファイルは 1 本で、プラグイン個別設定もトップレベルの [<name>] テーブルに入る。シークレット参照、設定スキーマのバージョニング方針、[[projects]] の domain 宣言とワークフローからの参照、プラグインが定義する追加プロパティ、出力ポリシー、掃除ポリシー、並列上限、[hooks]・検収設定、task-source-github の [github]、task-source-notion の [notion]、task-source-slack の [slack]、task-source-discord の [discord]、task-source-routine の [routine]、agent-ide-herdr の [herdr]、agent-ide-orca の [orca]、notifier-macos の [macos] を含む。"
+description: "config.toml の全キー・デフォルト値・意味の一覧。設定ファイルは 1 本で、プラグイン個別設定もトップレベルの [<name>] テーブルに入る。シークレット参照、設定スキーマのバージョニング方針、[[projects]] の domain 宣言とワークフローからの参照、プラグインが定義する追加プロパティ、出力ポリシー、掃除ポリシー、並列上限、[hooks]・検収設定、task-source-github の [github]、task-source-notion の [notion]、task-source-slack の [slack]、task-source-discord の [discord]、task-source-routine の [routine]、agent-ide-herdr の [herdr]、agent-ide-orca の [orca]、agent-ide-rex の [rex]、notifier-macos の [macos] を含む。"
 resource: https://github.com/tomoya-k31/totsuka/blob/main/crates/orchestrator-core/src/config/schema.rs
 tags: [config, reference, toml, secrets, workflow, worktree, github, notion, slack, routine, hooks, versioning]
-generated: { by: claude-code/opus-5.5, at: 2026-10-18T21:30:00+09:00 }
+generated: { by: claude-code/opus-5.5, at: 2026-12-19T07:30:00+09:00 }
 status: stable
 owner: tomoya-k31
 ---
@@ -708,7 +708,7 @@ tool = "claude-deep"
 
 ## 環境変数を渡す（`env_file`、#744）
 
-エージェントのプロセスを起動するのは herdr / orca のサーバーで、totsuka ではない。そのため `op run -- totsuka run` としても、totsuka 自身の環境はエージェントに届かない。エージェントに渡したい環境変数（API キー、コミット署名の `GIT_CONFIG_*` など）は `env_file` に書く。手元で `op run --env-file=… -- claude` に渡しているファイルを、そのまま指せる:
+エージェントのプロセスを起動するのは herdr / orca / Rex のサーバーで、totsuka ではない。そのため `op run -- totsuka run` としても、totsuka 自身の環境はエージェントに届かない。エージェントに渡したい環境変数（API キー、コミット署名の `GIT_CONFIG_*` など）は `env_file` に書く。手元で `op run --env-file=… -- claude` に渡しているファイルを、そのまま指せる:
 
 ```toml
 [tools.claude-opus]
@@ -722,7 +722,7 @@ env_file = "~/.claude/.env.tpl"
 - **値の解決**: 他の `*_ref` と同じ。`op://` / `keychain:` / `cmd:` / `bw:` はそれぞれのストアから取り、それ以外はリテラルで、その中の `${VAR}` は展開される（未定義の変数はエラー）。そのため `${` という文字の並びそのものは値に書けない（`$` 単独や `$VAR` はそのまま残る）
 - **`op run` との違い**: `op run` は `op://` だけを参照として扱う。totsuka は `keychain:` / `cmd:` / `bw:` で始まる値も解決し、リテラル値の `${VAR}` も展開する。同じファイルを両方に読ませるなら、これらで始まるリテラル値を書かないこと
 - **タイミング**: `totsuka run` の起動時に 1 回だけ、プラグインを起動する前に、`env_file` を持つ `[tools]` エントリ**すべて**を解決する（ワークフローから参照されていない tool も含む。同じファイルは 1 回だけ読む）。1Password の承認は、既存の `op://`（hook のトークンなど）と同じ起動時の 1 回で済み、エージェントの起動時には呼ばない。1 つでも解決できなければ `totsuka run` は起動しない。値は run のプロセスが持ち続け、途中で読み直さない — **ファイルや 1Password の値を変えたら `totsuka run` を再起動する**。`--dry-run` では解決しない
-- **受け渡し**: 解決した値は、その tool で起動するエージェントの `ToolLaunchSpec.env` に、hook の有無にかかわらず入る。herdr は API の `env` パラメータで、orca は FIFO で渡すので（[ADR-0089](/decisions/adr-0089-orca-env-fifo.md)）、どちらも端末の画面には出ない
+- **受け渡し**: 解決した値は、その tool で起動するエージェントの `ToolLaunchSpec.env` に、hook の有無にかかわらず入る。herdr は API の `env` パラメータで、orca と rex は FIFO で渡すので（[ADR-0089](/decisions/adr-0089-orca-env-fifo.md)）、どれも端末の画面には出ない（Rex の `--env` は端末と一緒に保存されるので使わない、[ADR-0122](/decisions/adr-0122-rex-agent-ide.md)）
 - **`totsuka doctor`**: 非対話を保つため**何も解決しない**。ファイルの存在、書式、参照の形、`TOTSUKA_` との衝突だけを `tool-env-file` として検査する
 - ファイルのパーミッションは検査しない（普通は参照しか書かれていない）
 - 残る制約: 解決した値は `totsuka run` のメモリに残る。エージェントの起動とは別の場所で 1Password を呼ぶもの（1Password の SSH エージェントによるコミット署名、orca の端末で読まれる rc の中の `op` など）は、この設定では止まらない
@@ -1514,9 +1514,32 @@ kind = "agent_ide"
 - **前提: 対象リポジトリを orca に登録しておく**（`orca repo add --path <repository>`）。未登録だと dispatch はその旨のエラーで失敗する。
 - **廃止キーは名指しで拒否される。** `agent` / `setup` / `repo_selector` / `plan_prompt_prefix` / `poll_interval_ms` は、それぞれ代わりの設定（`[tools]` / `default_tool` など）を案内する文面で `initialize` が落とす。
 
+# `[rex]`（agent-ide-rex）
+
+全キー（`deny_unknown_fields`）。詳細は [agent-ide-rex](/components/agent-ide-rex.md):
+
+```toml
+[plugins.rex]
+enabled = true
+kind = "agent_ide"
+
+[rex]                       # すべて省略可
+# rex_bin = "rex"
+# request_timeout_secs = 30
+```
+
+| キー | 型 | 既定 | 意味 |
+|---|---|---|---|
+| `rex_bin` | string | `"rex"` | `rex` CLI の実行ファイル（PATH 上の名前か絶対パス）。Rex は `rex` を自分の端末の中でしか PATH に入れないので、既定の `rex` が見つからなければ Mac アプリ内の `/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex` を使う |
+| `request_timeout_secs` | int | `30` | `rex` 1 回の呼び出しの上限秒。超えたらプロセスを止める。`rex wait --for <n>s` だけは「n + 10 秒」とこの値の**大きいほう**で止める |
+
+- **前提: Rex のサーバーが動いていること**（Rex アプリを起動しておく）。リポジトリの登録のような前準備は無い。
+- タスクごとに Rex のセッションを 1 つ作り（表示名 `{repo}: {title}`）、エージェントの端末をその中に開く。layout / identity のキーは無い。
+- 通知やタスク行のクリックでアプリのセッションまで切り替えるには、Rex の設定で **Remote Control** を有効にする。無効でもブロックの前面化と Rex アプリの前面化までは行う。
+
 # `[macos]`（notifier-macos）
 
-macOS の通知の設定。**メニューバーアプリも同じ `[macos]` を読む**（[macos-app](/components/macos-app.md)）—— アプリは `run` の通知を自分の名義で出すときに `filter` を通し、通知やタスク行のクリックで、herdr のワークフローなら `activate_bundle_id` のアプリを前面に出す（`agent` が orca のワークフローでは Orca アプリを前面に出し、このキーは読まない）。
+macOS の通知の設定。**メニューバーアプリも同じ `[macos]` を読む**（[macos-app](/components/macos-app.md)）—— アプリは `run` の通知を自分の名義で出すときに `filter` を通し、通知やタスク行のクリックで、herdr のワークフローなら `activate_bundle_id` のアプリを前面に出す（`agent` が orca / rex のワークフローでは Orca / Rex アプリを前面に出し、このキーは読まない）。
 
 **`[macos]` を書くには `[plugins.macos]` の宣言が要る**（無いと `config validate` が「unknown top-level table」で落とす）。アプリの通知だけを使い、notifier プラグインは動かさないなら、`enabled = false` で宣言すればよい（実測で `config validate` が通る）:
 
@@ -1543,7 +1566,7 @@ waiting_input = false
 | `backend` | `"osascript"` \| `"terminal_notifier"` | `"osascript"` | 通知の出し方。`osascript` はいつでも使えるが、クリックしても pane は開かない。`terminal_notifier` はクリックで `click_command` を実行し `activate_bundle_id` を前面に出す（`terminal-notifier` が無ければ送信ごとに `osascript` へ落ちる） |
 | `osascript_bin` | string | `"osascript"` | `osascript` の実行ファイル |
 | `terminal_notifier_bin` | string | `"terminal-notifier"` | `terminal-notifier` の実行ファイル |
-| `activate_bundle_id` | string? | なし | クリックで前面に出す GUI アプリの bundle id（例 `org.alacritty`）。未設定なら notifier プラグインは前面化しない。アプリは orca のワークフローではこのキーに関係なく Orca を前面に出す |
+| `activate_bundle_id` | string? | なし | クリックで前面に出す GUI アプリの bundle id（例 `org.alacritty`）。未設定なら notifier プラグインは前面化しない。アプリは orca / rex のワークフローではこのキーに関係なく Orca / Rex を前面に出す |
 | `click_command` | string | `"totsuka focus {task_id}"` | クリックで実行するシェルコマンド。`{task_id}` はシェル引用して埋め込まれる。空文字列でクリック時の実行を無効にする |
 | `[filter.events]` | テーブル | 全部 on | 全ワークフロー共通の、イベントごとの on/off |
 | `[filter.workflows.<name>]` | テーブル | なし | ワークフロー別の on/off。`[filter.events]` より優先される |

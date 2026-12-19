@@ -219,7 +219,7 @@ mod tests {
         assert_eq!(
             names,
             vec![
-                "github", "notion", "slack", "discord", "routine", "herdr", "orca", "macos"
+                "github", "notion", "slack", "discord", "routine", "herdr", "orca", "rex", "macos"
             ]
         );
     }
@@ -234,7 +234,7 @@ mod tests {
         assert!(rendered.contains("[plugins.github]"), "{rendered}");
         assert!(rendered.contains("[github]"), "{rendered}");
         for absent in [
-            "notion", "slack", "discord", "routine", "herdr", "orca", "macos",
+            "notion", "slack", "discord", "routine", "herdr", "orca", "rex", "macos",
         ] {
             // Header lines only: the recipe section names plugins in prose
             // ("Needs: [plugins.slack], …"), and that is documentation, not a

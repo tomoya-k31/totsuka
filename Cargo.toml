@@ -16,6 +16,7 @@ members = [
     "plugins/task-source-routine",
     "plugins/agent-ide-herdr",
     "plugins/agent-ide-orca",
+    "plugins/agent-ide-rex",
     "plugins/notifier-macos",
 ]
 # `services/` holds deployable services that live in this repository but

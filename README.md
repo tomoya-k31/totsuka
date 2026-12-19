@@ -10,13 +10,14 @@
 
 **AI-driven dev-flow automation.** totsuka detects task instructions from your
 task sources (GitHub Issues, Notion, Slack mentions), matches them to
-workflows, and orchestrates them to AI coding agents (herdr, orca) — each in
+workflows, and orchestrates them to AI coding agents (herdr, orca, Rex) — each in
 its own git worktree — then publishes the result as a pull request or writes
 it back to the source.
 
 - **Task sources**: GitHub Issues / Projects, Notion databases, Slack mentions
   (drafts replied under your own name after your approval)
-- **Agents**: [herdr](https://herdr.dev/) and [orca](https://www.onorca.dev/)
+- **Agents**: [herdr](https://herdr.dev/), [orca](https://www.onorca.dev/) and
+  [Rex](https://www.superlogical.com/rex/)
   — third-party agent IDEs, each driven over totsuka's plugin protocol
 - **Isolation**: one task = one repo = one worktree = one branch
 - **Output policies**: open a pull request, write back to the source, or none

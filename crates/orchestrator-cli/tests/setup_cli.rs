@@ -203,7 +203,7 @@ fn the_config_documents_the_selected_plugins_and_no_others() {
     let text = fs::read_to_string(env.config_toml()).unwrap();
     assert!(text.contains("# [github]"), "stderr: {err}");
     assert!(text.contains("# [plugins.github]"));
-    for absent in ["notion", "slack", "discord", "orca"] {
+    for absent in ["notion", "slack", "discord", "orca", "rex"] {
         assert!(
             !text.contains(&format!("# [plugins.{absent}]")),
             "`{absent}` was not selected but is in the config"

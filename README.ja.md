@@ -11,13 +11,14 @@
 
 **AI 駆動の開発フロー自動化ツール。** totsuka はタスクソース（GitHub Issues、
 Notion、Slack メンション）からタスク指示を検知し、ワークフローにマッチさせ、
-AI コーディングエージェント（herdr、orca）へ — それぞれ専用の git worktree 上
+AI コーディングエージェント（herdr、orca、Rex）へ — それぞれ専用の git worktree 上
 で — オーケストレーションします。成果はプルリクエスト作成、またはソースへの
 書き戻しとして publish します。
 
 - **タスクソース**: GitHub Issues / Projects、Notion データベース、Slack
   メンション（返信案を承認すると本人名義で返信）
-- **エージェント**: [herdr](https://herdr.dev/)、[orca](https://www.onorca.dev/)
+- **エージェント**: [herdr](https://herdr.dev/)、[orca](https://www.onorca.dev/)、
+  [Rex](https://www.superlogical.com/rex/)
   — いずれもサードパーティの agent IDE。totsuka のプラグインプロトコル越しに駆動する
 - **隔離**: 1 タスク = 1 リポジトリ = 1 worktree = 1 ブランチ
 - **出力ポリシー**: プルリクエスト作成 / ソースへ書き戻し / なし
