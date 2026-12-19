@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-19
+
+* **Update**: 起動時の env を FIFO で渡す仕組み（[ADR-0089](/decisions/adr-0089-orca-env-fifo.md)）を orca プラグインの `handoff` から plugin-sdk の [`env_handoff`](/components/plugin-sdk.md) へ移した。Rex の agent_ide プラグインも同じものを要るため（Rex は `--env` を端末と一緒に保存する）。orca の挙動は変わらない（打ち込む文字列の `sh` / `-c` も引用符で囲むようになっただけ）
+
 ## 2026-11-21
 
 * **Update**: `rusqlite` を 0.40 → 0.43 に上げ、同梱の `libsqlite3-sys` を 0.38.2 → 0.40.0 にして RUSTSEC-2026-0459 を解消（main の `cargo-audit` が日次で赤だった）。0.43 は Rust 1.89 を要求するので、[ADR-0087](/decisions/adr-0087-msrv-gate.md) の規則 5 に従い `rust-version`（workspace とゲートウェイ）と Renovate の `constraints.rust` を 1.89 に上げた（[ADR-0088](/decisions/adr-0088-renovate.md) の「同じ PR で両方直す」）

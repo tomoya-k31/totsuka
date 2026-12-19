@@ -25,7 +25,7 @@ use crate::agent::{HANDOFF_WAIT, OrcaAgent};
 use crate::cli::OrcaCli;
 use crate::config::OrcaConfig;
 use crate::error::OrcaError;
-use crate::handoff::EnvHandoff;
+use plugin_sdk::env_handoff::EnvHandoff;
 
 /// Builds an orca CLI adapter from config. Abstracted so the server is tested
 /// against a fake orca.
@@ -53,7 +53,10 @@ impl<F: CliFactory> Server<F> {
         Self {
             factory,
             agent: None,
-            handoff_dir: crate::handoff::default_dir(|k| std::env::var(k).ok()),
+            handoff_dir: plugin_sdk::env_handoff::default_dir(
+                |k| std::env::var(k).ok(),
+                "orca-env",
+            ),
             handoff_wait: HANDOFF_WAIT,
         }
     }
