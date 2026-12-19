@@ -11,6 +11,23 @@ Note: the plugin protocol is versioned independently of the application (see
 `crates/plugin-protocol`); a totsuka release does not imply a protocol-version
 change.
 
+## [0.11.4](https://github.com/tomoya-k31/totsuka/compare/v0.11.3...v0.11.4) (2026-12-19)
+
+
+### Features
+
+* **agent-ide-rex:** Rex を agent_ide プラグインとして追加する ([#962](https://github.com/tomoya-k31/totsuka/issues/962)) ([f3b0efb](https://github.com/tomoya-k31/totsuka/commit/f3b0efb814c9cc79756b401e6230ca96a15049fa))
+
+
+### Bug Fixes
+
+* **plugin-sdk:** compose_prompt で制御文字を除き herdr / orca の貼り付けも守る ([#966](https://github.com/tomoya-k31/totsuka/issues/966)) ([82df1a7](https://github.com/tomoya-k31/totsuka/commit/82df1a77354d87bf5716889482b326bfd04d2253))
+
+
+### Refactors
+
+* **plugin-sdk:** 起動時 env の FIFO 受け渡しを orca から SDK の env_handoff へ移す ([#961](https://github.com/tomoya-k31/totsuka/issues/961)) ([ce62a4e](https://github.com/tomoya-k31/totsuka/commit/ce62a4e647f11ebd3a57972a22f852940664566a))
+
 ## [0.11.3](https://github.com/tomoya-k31/totsuka/compare/v0.11.2...v0.11.3) (2026-11-21)
 
 
