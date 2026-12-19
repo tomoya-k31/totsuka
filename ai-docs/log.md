@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+* **Changed**: `plugin_sdk::compose_prompt` が改行とタブ以外の制御文字を除去するようにした（[plugin-sdk](/components/plugin-sdk.md)）。agent_ide はこのプロンプトを端末へ打ち込むので、外部由来の本文に `ESC [201~` があると bracketed paste が途中で終わり、残りがキー入力として届いて Claude Code の `!` 行でシェルコマンドが走りえた。Rex プラグインだけが持っていた除去（[ADR-0122](/decisions/adr-0122-rex-agent-ide.md)）を SDK へ移し、herdr / orca にも効くようにした
 * **Creation**: Rex を 3 本目の agent_ide として足した — [agent-ide-rex](/components/agent-ide-rex.md)、[ADR-0122](/decisions/adr-0122-rex-agent-ide.md)、[Rex CLI 制御サーフェス](/references/rex-cli-control.md)。タスクごとの Rex セッション、argv のまま起動、env は FIFO、`OSC7577_TOKEN` を外して Rex 自身の resume を止める、program status を合図にプロンプトを貼る。メニューバーアプリの稼働表示・前面化、`totsuka setup` の選択肢、config テンプレート、`totsuka-config` スキルにも足した
 * **Update**: 起動時の env を FIFO で渡す仕組み（[ADR-0089](/decisions/adr-0089-orca-env-fifo.md)）を orca プラグインの `handoff` から plugin-sdk の [`env_handoff`](/components/plugin-sdk.md) へ移した。Rex の agent_ide プラグインも同じものを要るため（Rex は `--env` を端末と一緒に保存する）。orca の挙動は変わらない（打ち込む文字列の `sh` / `-c` も引用符で囲むようになっただけ）
 

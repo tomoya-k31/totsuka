@@ -1,0 +1,1 @@
+* **Changed**: `plugin_sdk::compose_prompt` が改行とタブ以外の制御文字を除去するようにした（[plugin-sdk](/components/plugin-sdk.md)）。agent_ide はこのプロンプトを端末へ打ち込むので、外部由来の本文に `ESC [201~` があると bracketed paste が途中で終わり、残りがキー入力として届いて Claude Code の `!` 行でシェルコマンドが走りえた。Rex プラグインだけが持っていた除去（[ADR-0122](/decisions/adr-0122-rex-agent-ide.md)）を SDK へ移し、herdr / orca にも効くようにした
